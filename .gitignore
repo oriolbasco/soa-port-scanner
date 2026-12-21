@@ -1,0 +1,6 @@
+*.o
+scanner
+scanner_basic
+scanner_opt
+scanner_con
+scanner_epoll
