@@ -68,7 +68,7 @@ La columna de localhost és la mediana de 100 execucions amb `127.0.0.1 10000 11
 | M1, seqüencial | 7,0 | no mesurat |
 | M2, timeout | 7,9 | uns 512 s (calculat) |
 | M3, 16 threads | 2,6 | 31,8 s |
-| M3, 1024 threads | 20,0 (1025 threads) | 0,56 s |
+| M3, 1024 threads | 24,4 (1025 threads) | 0,56 s |
 | M4, epoll | 10,3 | 0,51 s |
 
 A localhost la M4 és la més lenta de les versions d'un sol thread. Els ports responen immediatament, no hi ha cap espera per aprofitar, i cada port necessita dues crides al sistema més que a la M1 (`epoll_ctl` i `getsockopt`). La M3 amb 16 threads guanya perquè reparteix aquesta feina entre diverses CPUs.
