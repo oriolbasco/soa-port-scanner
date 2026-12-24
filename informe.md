@@ -41,3 +41,36 @@ Amb ports filtrats el resultat canvia. Hem escanejat 1024 ports de `192.0.2.1`, 
 | Temps (s) | 31,8 | 8,1 | 4,1 | 2,0 | 1,1 | 0,56 |
 
 Un thread bloquejat al `connect` no gasta CPU, així que n'hi pot haver molts més que CPUs. El temps es redueix a la meitat cada vegada que dobles els threads, i segueix la fórmula `(ports / threads) · 0,5 s`. El mínim s'obté amb un thread per port i no pot baixar dels 0,5 s, que és el que triga a saltar el timeout.
+
+## M4: epoll (`scanner_epoll.c`)
+
+Un sol thread espera la resposta de tots els ports alhora. Primer llança un `connect` no bloquejant per port (`SOCK_NONBLOCK`), que torna immediatament amb `EINPROGRESS`, i registra cada socket a l'epoll amb `EPOLLOUT`. Després `epoll_wait` avisa a mesura que els `connect` acaben.
+
+L'avís arriba tant si el port és obert com si és tancat, i per distingir-los consultem l'error del socket amb `getsockopt` i `SO_ERROR`: 0 vol dir obert i `ECONNREFUSED`, tancat. Els ports filtrats no generen cap avís. Quan passen 500 ms sense cap resposta nova, els que queden pendents es compten com a no oberts.
+
+### Límit de fitxers oberts
+
+El programa té un socket obert per port alhora. Amb el límit habitual de 1024 fitxers per procés pot escanejar 1020 ports com a màxim, i amb més acaba amb `socket: Too many open files`. Per escanejar el rang de l'enunciat cal apujar abans el límit al terminal:
+
+```bash
+ulimit -n 4096
+time ./scanner_epoll 127.0.0.1 10000 11024
+```
+
+A la M3 passa el mateix amb 1024 threads i ports filtrats, perquè cada thread manté un socket obert.
+
+### Comparació de les quatre versions
+
+La columna de localhost és la mediana de 100 execucions amb `127.0.0.1 10000 11024` (1025 ports). La de ports filtrats correspon a 1024 ports de `192.0.2.1`.
+
+| Versió | Localhost (ms) | 1024 ports filtrats |
+|---|---|---|
+| M1, seqüencial | 7,0 | no mesurat |
+| M2, timeout | 7,9 | uns 512 s (calculat) |
+| M3, 16 threads | 2,6 | 31,8 s |
+| M3, 1024 threads | 20,0 (1025 threads) | 0,56 s |
+| M4, epoll | 10,3 | 0,51 s |
+
+A localhost la M4 és la més lenta de les versions d'un sol thread. Els ports responen immediatament, no hi ha cap espera per aprofitar, i cada port necessita dues crides al sistema més que a la M1 (`epoll_ctl` i `getsockopt`). La M3 amb 16 threads guanya perquè reparteix aquesta feina entre diverses CPUs.
+
+Amb ports filtrats gairebé tot el temps és espera. La M4 espera tots els ports alhora i triga poc més dels 500 ms del timeout, una mica menys que la M3 amb 1024 threads i sense haver-los de crear.
