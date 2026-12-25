@@ -7,6 +7,7 @@
 #include <arpa/inet.h>
 #include <sys/time.h>
 #include <pthread.h>
+#include <sys/resource.h>
 
 struct arguments {
     struct in_addr ip;
@@ -118,6 +119,12 @@ int main(int argc, char* argv[])
     int numPorts = lastPort - initPort + 1;
     if (num_threads > numPorts) num_threads = numPorts;
     char oberts[numPorts]; // oberts[i] = 1 si el port initPort + i es obert, 0 si no
+
+    // cada socket obert gasta un fd: apugem el limit suau de fds fins al maxim permes
+    struct rlimit lim;
+    if (getrlimit(RLIMIT_NOFILE, &lim) < 0) error_y_exit("getrlimit");
+    lim.rlim_cur = lim.rlim_max;
+    if (setrlimit(RLIMIT_NOFILE, &lim) < 0) error_y_exit("setrlimit");
 
     pthread_t threads[num_threads];
     struct arguments args[num_threads];

@@ -6,6 +6,7 @@
 #include <sys/socket.h>
 #include <arpa/inet.h>
 #include <sys/epoll.h>
+#include <sys/resource.h>
 
 #define MAX_EVENTS 64
 
@@ -93,6 +94,12 @@ int main(int argc, char* argv[])
     char oberts[numPorts]; // oberts[i] = 1 si el port initPort + i es obert, 0 si no
 
     memset(oberts, 0, numPorts); // posar tot oberts a 0
+
+    // cada socket obert gasta un fd: apugem el limit suau de fds fins al maxim permes
+    struct rlimit lim;
+    if (getrlimit(RLIMIT_NOFILE, &lim) < 0) error_y_exit("getrlimit");
+    lim.rlim_cur = lim.rlim_max;
+    if (setrlimit(RLIMIT_NOFILE, &lim) < 0) error_y_exit("setrlimit");
 
     int epfd = epoll_create1(0);
     if (epfd < 0) error_y_exit("epoll_create1");
