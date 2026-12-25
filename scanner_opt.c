@@ -56,7 +56,7 @@ int port_obert(struct in_addr ip, int port)
     if (ret == 0) return 1; // port obert
     else
     {
-        if (errnoConnect == ECONNREFUSED || errnoConnect == ETIMEDOUT || errnoConnect == EHOSTUNREACH || errnoConnect == EINPROGRESS) return 0; // port tancat o filtrat
+        if (errnoConnect == ECONNREFUSED || errnoConnect == ETIMEDOUT || errnoConnect == EHOSTUNREACH || errnoConnect == EINPROGRESS) return 0; // port tancat o sense resposta
         else return -errnoConnect; // altre error
     }
 }

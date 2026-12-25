@@ -51,7 +51,7 @@ int llancar_connect(struct in_addr ip, int port)
     if (errno != ECONNREFUSED && errno != EHOSTUNREACH) error_y_exit("connect"); // error de xarxa
 
     close(fd);
-    return -1; // port tancat o filtrat
+    return -1; // port tancat o sense resposta
 }
 
 int resultat_connect(int fd)
@@ -61,7 +61,7 @@ int resultat_connect(int fd)
     if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &mida) < 0) error_y_exit("getsockopt");
 
     if (err == 0) return 1; // port obert
-    if (err == ECONNREFUSED || err == ETIMEDOUT || err == EHOSTUNREACH) return 0; // port tancat o filtrat
+    if (err == ECONNREFUSED || err == ETIMEDOUT || err == EHOSTUNREACH) return 0; // port tancat o sense resposta
 
     errno = err;
     error_y_exit("connect"); // error de xarxa
@@ -119,7 +119,7 @@ int main(int argc, char* argv[])
         struct epoll_event events[MAX_EVENTS];
         int n = epoll_wait(epfd, events, MAX_EVENTS, 500);
         if (n < 0) error_y_exit("epoll_wait");
-        if (n == 0) break; // els que queden son filtrats
+        if (n == 0) break; // els que queden no han respost
 
         for (int k = 0; k < n; ++k)
         {
